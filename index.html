@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Cash & Investment Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #eef2f7;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #007BFF;
+      color: white;
+    }
+    tfoot td {
+      font-weight: bold;
+      background-color: #f1f1f1;
+    }
+    input[type="date"], input[type="number"] {
+      width: 90%;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    input[type="number"]:focus, input[type="date"]:focus {
+      border-color: #007BFF;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0,123,255,0.3);
+    }
+    .add-btn {
+      margin-top: 15px;
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      border-radius: 5px;
+      font-size: 16px;
+      transition: background-color 0.3s;
+    }
+    .add-btn:hover {
+      background-color: #0056b3;
+    }
+    .final-result {
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      background-color: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+    .profit {
+      color: green;
+    }
+    .loss {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Cash & Investment Tracker</h1>
+
+<table id="trackerTable">
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Cash + Online</th>
+      <th>Investment</th>
+    </tr>
+  </thead>
+  <tbody>
+  </tbody>
+  <tfoot>
+    <tr>
+      <td>Total</td>
+      <td id="totalCashOnline">0</td>
+      <td id="totalInvestment">0</td>
+    </tr>
+  </tfoot>
+</table>
+
+<div class="final-result" id="finalResult">
+  Final Result: 0.00
+</div>
+
+<button class="add-btn" onclick="addRow()">Add Row</button>
+
+<script>
+function saveData() {
+  let tableData = [];
+  let rows = document.querySelectorAll("#trackerTable tbody tr");
+  
+  rows.forEach(row => {
+    let date = row.cells[0].querySelector("input").value;
+    let cash = row.cells[1].querySelector("input").value;
+    let invest = row.cells[2].querySelector("input").value;
+    tableData.push({ date, cash, invest });
+  });
+
+  localStorage.setItem("trackerData", JSON.stringify(tableData));
+}
+
+function loadData() {
+  let storedData = localStorage.getItem("trackerData");
+  if (storedData) {
+    let tableData = JSON.parse(storedData);
+    tableData.forEach(rowData => {
+      addRow(rowData.date, rowData.cash, rowData.invest);
+    });
+  } else {
+    addRow();
+  }
+}
+
+function calculateTotals() {
+  let totalCashOnline = 0;
+  let totalInvestment = 0;
+
+  let rows = document.querySelectorAll("#trackerTable tbody tr");
+
+  rows.forEach(row => {
+    let cashValue = parseFloat(row.cells[1].querySelector("input").value) || 0;
+    let investValue = parseFloat(row.cells[2].querySelector("input").value) || 0;
+
+    totalCashOnline += cashValue;
+    totalInvestment += investValue;
+  });
+
+  document.getElementById("totalCashOnline").innerText = totalCashOnline.toFixed(2);
+  document.getElementById("totalInvestment").innerText = totalInvestment.toFixed(2);
+
+  // ✅ Final Result = Cash + Online - Investment
+  let finalValue = totalCashOnline - totalInvestment;
+
+  let finalResultElement = document.getElementById("finalResult");
+  finalResultElement.innerText = `Final Result: ${finalValue.toFixed(2)}`;
+
+  // Color based on profit or loss
+  if (finalValue > 0) {
+    finalResultElement.classList.add("profit");
+    finalResultElement.classList.remove("loss");
+  } else if (finalValue < 0) {
+    finalResultElement.classList.add("loss");
+    finalResultElement.classList.remove("profit");
+  } else {
+    finalResultElement.classList.remove("profit", "loss");
+  }
+
+  saveData();
+}
+
+function addRow(date = "", cash = "", invest = "") {
+  let tableBody = document.querySelector("#trackerTable tbody");
+  let newRow = tableBody.insertRow();
+
+  let dateCell = newRow.insertCell(0);
+  let cashCell = newRow.insertCell(1);
+  let investCell = newRow.insertCell(2);
+
+  dateCell.innerHTML = `<input type="date" value="${date}" onchange="calculateTotals()">`;
+  cashCell.innerHTML = `<input type="number" min="0" step="0.01" value="${cash}" oninput="calculateTotals()">`;
+  investCell.innerHTML = `<input type="number" min="0" step="0.01" value="${invest}" oninput="calculateTotals()">`;
+
+  calculateTotals();
+}
+
+window.onload = loadData;
+</script>
+
+</body>
+</html>
